@@ -273,33 +273,33 @@ Use another terminal window to issue these HTTP requests:
 
 # Create an empty database from scratch.
 
-$ chmod u+x scripts/0_issue_requests_for_CRUD_operations_with_users.sh
-$ scripts/0_issue_requests_for_CRUD_operations_with_users.sh
+$ chmod u+x scripts/1_issue_requests_for_CRUD_operations_with_users.sh
+$ scripts/1_issue_requests_for_CRUD_operations_with_users.sh
 
 # Create an empty database from scratch.
 
-$ chmod u+x scripts/5_issue_requests_for_tokens.sh
-$ scripts/5_issue_requests_for_tokens.sh
+$ chmod u+x scripts/2_issue_requests_for_tokens.sh
+$ scripts/2_issue_requests_for_tokens.sh
 
 # Create an empty database from scratch.
 
-$ chmod u+x scripts/1_issue_requests_for_CRUD_operations_with_transactions.sh
-$ scripts/1_issue_requests_for_CRUD_operations_with_transactions.sh
+$ chmod u+x scripts/3_issue_requests_for_CRUD_operations_with_transactions.sh
+$ scripts/3_issue_requests_for_CRUD_operations_with_transactions.sh
 
 # Create an empty database from scratch.
 
-$ chmod u+x scripts/2_issue_requests_for_computing_totals.sh
-$ scripts/2_issue_requests_for_computing_totals.sh
+$ chmod u+x scripts/4_issue_requests_for_computing_totals.sh
+$ scripts/4_issue_requests_for_computing_totals.sh
 
 # Create an empty database from scratch.
 
-$ chmod u+x scripts/3_issue_requests_for_CRUD_operations_with_exchange_rates.sh
-$ scripts/3_issue_requests_for_CRUD_operations_with_exchange_rates.sh
+$ chmod u+x scripts/5_issue_requests_for_CRUD_operations_with_exchange_rates.sh
+$ scripts/5_issue_requests_for_CRUD_operations_with_exchange_rates.sh
 
 # Create an empty database from scratch.
 
-$ chmod u+x scripts/4_issue_requests_for_computing_totals_and_converting.sh
-$ scripts/4_issue_requests_for_computing_totals_and_converting.sh
+$ chmod u+x scripts/6_issue_requests_for_computing_totals_and_converting.sh
+$ scripts/6_issue_requests_for_computing_totals_and_converting.sh
 ```
 
 

@@ -80,7 +80,7 @@ public class ExchangeRateService {
     }
 
     @Transactional(readOnly = true)
-    public Optional<ExchangeRateResponse> retrieveOne(
+    public ExchangeRateResponse retrieveOne(
         Long userId,
         Integer year,
         String sourceCurrency,
@@ -94,13 +94,11 @@ public class ExchangeRateService {
                 targetCurrency
             )
         ;
+        ExchangeRate er = optionalExchangeRate.orElseThrow(
+            () -> new ExchangeRateNotFoundException()
+        );
 
-        if (optionalExchangeRate.isEmpty()) {
-            return Optional.empty();
-        }
-        ExchangeRate er = optionalExchangeRate.get();
-
-        ExchangeRateResponse erResponse = new ExchangeRateResponse(
+        ExchangeRateResponse exchangeRateResponse = new ExchangeRateResponse(
             er.getId(),
             er.getYear(),
             er.getSourceCurrency(),
@@ -108,7 +106,7 @@ public class ExchangeRateService {
             er.getSourceToTargetFactor()
         );
 
-        return Optional.of(erResponse);
+        return exchangeRateResponse;
     }
 
     @Transactional(readOnly = true)
@@ -149,7 +147,7 @@ public class ExchangeRateService {
     The comment above `TransactionService.update` applies to the following method as well.
     */
     @Transactional
-    public Optional<ExchangeRateResponse> update(
+    public ExchangeRateResponse update(
         Long userId,
         Integer year,
         String sourceCurrency,
@@ -164,18 +162,15 @@ public class ExchangeRateService {
                 targetCurrency
             )
         ;
-
-        if (optionalExchangeRate.isEmpty()) {
-            return Optional.empty();
-        }
-
-        ExchangeRate er = optionalExchangeRate.get();
+        ExchangeRate er = optionalExchangeRate.orElseThrow(
+            () -> new ExchangeRateNotFoundException()
+        );
 
         er.setSourceToTargetFactor(
             exchangeRateRequestUpdate.sourceToTargetFactor()
         );
 
-        ExchangeRateResponse erR = new ExchangeRateResponse(
+        ExchangeRateResponse exchangeRateResponse = new ExchangeRateResponse(
             er.getId(),
             er.getYear(),
             er.getSourceCurrency(),
@@ -183,11 +178,11 @@ public class ExchangeRateService {
             er.getSourceToTargetFactor()
         );
 
-        return Optional.of(erR);
+        return exchangeRateResponse;
     }
 
     @Transactional
-    public boolean delete(
+    public void delete(
         Long userId,
         Integer year,
         String sourceCurrency,
@@ -201,16 +196,11 @@ public class ExchangeRateService {
                 targetCurrency
             )
         ;
-
-        if (optionalExchangeRate.isEmpty()) {
-            return false;
-        }
-
-        ExchangeRate er = optionalExchangeRate.get();
+        ExchangeRate er = optionalExchangeRate.orElseThrow(
+            () -> new ExchangeRateNotFoundException()
+        );
 
         exchangeRateRepository.delete(er);
-
-        return true;
     }
 
 }

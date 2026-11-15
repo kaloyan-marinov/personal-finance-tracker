@@ -1,7 +1,6 @@
 package com.kaloyan_marinov.personal_finance_tracker.transaction;
 
 import java.util.Map;
-import java.util.Optional;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -110,14 +109,13 @@ public class TransactionController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<TransactionResponse> optionalTransactionResponse = transactionService.retrieveOne(
-            userId,
-            id
-        );
-
-        TransactionResponse transactionResponse = optionalTransactionResponse.orElse(null);
-
-        if (transactionResponse == null) {
+        TransactionResponse transactionResponse;
+        try {
+            transactionResponse = transactionService.retrieveOne(
+                userId,
+                id
+            );
+        } catch (TransactionNotFoundException exc) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
@@ -198,15 +196,14 @@ public class TransactionController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<TransactionResponse> optionalTransactionResponse = transactionService.update(
-            userId,
-            id,
-            transactionRequest
-        );
-
-        TransactionResponse transactionResponse = optionalTransactionResponse.orElse(null);
-
-        if (transactionResponse == null) {
+        TransactionResponse transactionResponse;
+        try {
+            transactionResponse = transactionService.update(
+                userId,
+                id,
+                transactionRequest
+            );
+        } catch (TransactionNotFoundException exc) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
@@ -239,12 +236,12 @@ public class TransactionController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        boolean successfulDeletion = transactionService.delete(
-            userId,
-            id
-        );
-
-        if (!successfulDeletion) {
+        try {
+            transactionService.delete(
+                userId,
+                id
+            );
+        } catch (TransactionNotFoundException exc) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 

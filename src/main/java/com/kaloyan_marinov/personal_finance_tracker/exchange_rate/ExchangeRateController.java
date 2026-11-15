@@ -1,7 +1,6 @@
 package com.kaloyan_marinov.personal_finance_tracker.exchange_rate;
 
 import java.util.Map;
-import java.util.Optional;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -136,16 +135,15 @@ public class ExchangeRateController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<ExchangeRateResponse> optionalExchangeRateResponse = exchangeRateService.retrieveOne(
-            userId,
-            year,
-            sourceCurrency,
-            targetCurrency
-        );
-
-        ExchangeRateResponse erResponse = optionalExchangeRateResponse.orElse(null);
-
-        if (erResponse == null) {
+        ExchangeRateResponse erResponse;
+        try {
+            erResponse = exchangeRateService.retrieveOne(
+                userId,
+                year,
+                sourceCurrency,
+                targetCurrency
+            );
+        } catch (ExchangeRateNotFoundException exc) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
@@ -230,17 +228,16 @@ public class ExchangeRateController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<ExchangeRateResponse> optionalExchangeRateResponse = exchangeRateService.update(
-            userId,
-            year,
-            sourceCurrency,
-            targetCurrency,
-            exchangeRateRequestUpdate
-        );
-
-        ExchangeRateResponse erResponse = optionalExchangeRateResponse.orElse(null);
-
-        if (erResponse == null) {
+        ExchangeRateResponse erResponse;
+        try {
+            erResponse = exchangeRateService.update(
+                userId,
+                year,
+                sourceCurrency,
+                targetCurrency,
+                exchangeRateRequestUpdate
+            );
+        } catch (ExchangeRateNotFoundException exc) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
@@ -275,14 +272,14 @@ public class ExchangeRateController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        boolean successfulDeletion = exchangeRateService.delete(
-            userId,
-            year,
-            sourceCurrency,
-            targetCurrency
-        );
-
-        if (!successfulDeletion) {
+        try {
+            exchangeRateService.delete(
+                userId,
+                year,
+                sourceCurrency,
+                targetCurrency
+            );
+        } catch (ExchangeRateNotFoundException exc) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
