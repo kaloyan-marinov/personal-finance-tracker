@@ -1,11 +1,8 @@
 package com.kaloyan_marinov.personal_finance_tracker.exchange_rate;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -26,8 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.kaloyan_marinov.personal_finance_tracker.common.ConstantsForPagination;
 import com.kaloyan_marinov.personal_finance_tracker.common.PaginatedResponse;
-import com.kaloyan_marinov.personal_finance_tracker.common.PaginationInfo;
-import com.kaloyan_marinov.personal_finance_tracker.user.UserRepository;
+import com.kaloyan_marinov.personal_finance_tracker.user.UserNotFoundException;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -50,15 +46,12 @@ import jakarta.validation.constraints.Pattern;
 @RequestMapping("/api/v1/exchange-rates")
 public class ExchangeRateController {
 
-    private ExchangeRateRepository exchangeRateRepository;
-    private UserRepository userRepository;
+    private final ExchangeRateService exchangeRateService;
 
     public ExchangeRateController(
-        ExchangeRateRepository exchangeRateRepository,
-        UserRepository userRepository
+        ExchangeRateService exchangeRateService
     ) {
-        this.exchangeRateRepository = exchangeRateRepository;
-        this.userRepository = userRepository;
+        this.exchangeRateService = exchangeRateService;
     }
 
     // The return type is `ResponseEntity<?>`,
@@ -86,7 +79,13 @@ public class ExchangeRateController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        if (!userRepository.existsById(userId)) {
+        ExchangeRateResponse erResponse;
+        try {
+            erResponse = exchangeRateService.create(
+                userId,
+                exchangeRateRequestCreate
+            );
+        } catch (UserNotFoundException exc) {
             return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(
@@ -95,19 +94,7 @@ public class ExchangeRateController {
                     )
                 )
             ;
-        }
-
-        // `uq_exchange_rates_user_id_year_currencies` remains the guarantee
-        // (e.g. for writes that bypass the endpoints);
-        // this check merely gives the client a 409 rather than a database error.
-        boolean exists = exchangeRateRepository.existsByUserIdAndYearAndSourceCurrencyAndTargetCurrency(
-            userId,
-            exchangeRateRequestCreate.year(),
-            exchangeRateRequestCreate.sourceCurrency(),
-            exchangeRateRequestCreate.targetCurrency()
-        );
-
-        if (exists) {
+        } catch (ExchangeRateAlreadyExistsException exc) {
             return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(
@@ -118,30 +105,6 @@ public class ExchangeRateController {
             ;
         }
 
-        ExchangeRate er = new ExchangeRate(
-            exchangeRateRequestCreate.year(),
-            exchangeRateRequestCreate.sourceCurrency(),
-            exchangeRateRequestCreate.targetCurrency(),
-            exchangeRateRequestCreate.sourceToTargetFactor()
-        );
-        er.setUser(
-            /*
-            (The user's existence is checked separately above, via `existsById`.)
-
-            The following returns a proxy that holds only the ID, without running a SELECT;
-            that's all Hibernate needs to write `user_id`.
-            */
-            userRepository.getReferenceById(userId)
-        );
-        exchangeRateRepository.save(er);
-
-        ExchangeRateResponse erResponse = new ExchangeRateResponse(
-            er.getId(),
-            er.getYear(),
-            er.getSourceCurrency(),
-            er.getTargetCurrency(),
-            er.getSourceToTargetFactor()
-        );
         return ResponseEntity
             .status(HttpStatus.CREATED)
             .body(erResponse)
@@ -173,21 +136,19 @@ public class ExchangeRateController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<ExchangeRate> optionalExchangeRate = exchangeRateRepository
-            .findByUserIdAndYearAndSourceCurrencyAndTargetCurrency(userId, year, sourceCurrency, targetCurrency);
+        Optional<ExchangeRateResponse> optionalExchangeRateResponse = exchangeRateService.retrieveOne(
+            userId,
+            year,
+            sourceCurrency,
+            targetCurrency
+        );
 
-        if (optionalExchangeRate.isEmpty()) {
+        ExchangeRateResponse erResponse = optionalExchangeRateResponse.orElse(null);
+
+        if (erResponse == null) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
-        ExchangeRate er = optionalExchangeRate.get();
 
-        ExchangeRateResponse erResponse = new ExchangeRateResponse(
-            er.getId(),
-            er.getYear(),
-            er.getSourceCurrency(),
-            er.getTargetCurrency(),
-            er.getSourceToTargetFactor()
-        );
         return ResponseEntity
             .status(HttpStatus.OK)
             .body(erResponse)
@@ -229,29 +190,10 @@ public class ExchangeRateController {
             pageSize,
             Sort.by(nameOfEntityProperty)
         );
-        Page<ExchangeRate> pageOfExchangeRates = exchangeRateRepository.findAllByUserId(
+
+        PaginatedResponse<ExchangeRateResponse> paginatedResponse = exchangeRateService.retrieveAll(
             userId,
             pageable
-        );
-
-        List<ExchangeRateResponse> exchangeRateResponses = new ArrayList<>();
-        for (ExchangeRate er : pageOfExchangeRates.getContent()) {
-            ExchangeRateResponse erR = new ExchangeRateResponse(
-                er.getId(),
-                er.getYear(),
-                er.getSourceCurrency(),
-                er.getTargetCurrency(),
-                er.getSourceToTargetFactor()
-            );
-            exchangeRateResponses.add(erR);
-        }
-        PaginatedResponse<ExchangeRateResponse> paginatedResponse = new PaginatedResponse<>(
-            exchangeRateResponses,
-            new PaginationInfo(
-                pageOfExchangeRates.getTotalElements(),
-                pageNumber,
-                pageSize
-            )
         );
 
         return ResponseEntity
@@ -288,28 +230,23 @@ public class ExchangeRateController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<ExchangeRate> optionalExchangeRate = exchangeRateRepository
-            .findByUserIdAndYearAndSourceCurrencyAndTargetCurrency(userId, year, sourceCurrency, targetCurrency);
+        Optional<ExchangeRateResponse> optionalExchangeRateResponse = exchangeRateService.update(
+            userId,
+            year,
+            sourceCurrency,
+            targetCurrency,
+            exchangeRateRequestUpdate
+        );
 
-        if (optionalExchangeRate.isEmpty()) {
+        ExchangeRateResponse erResponse = optionalExchangeRateResponse.orElse(null);
+
+        if (erResponse == null) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
-        ExchangeRate er = optionalExchangeRate.get();
-
-        er.setSourceToTargetFactor(exchangeRateRequestUpdate.sourceToTargetFactor());
-        exchangeRateRepository.save(er);
-
-        ExchangeRateResponse erR = new ExchangeRateResponse(
-            er.getId(),
-            er.getYear(),
-            er.getSourceCurrency(),
-            er.getTargetCurrency(),
-            er.getSourceToTargetFactor()
-        );
         return ResponseEntity
             .status(HttpStatus.OK)
-            .body(erR)
+            .body(erResponse)
         ;
     }
 
@@ -338,16 +275,16 @@ public class ExchangeRateController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<ExchangeRate> optionalExchangeRate = exchangeRateRepository
-            .findByUserIdAndYearAndSourceCurrencyAndTargetCurrency(userId, year, sourceCurrency, targetCurrency);
+        boolean successfulDeletion = exchangeRateService.delete(
+            userId,
+            year,
+            sourceCurrency,
+            targetCurrency
+        );
 
-        if (optionalExchangeRate.isEmpty()) {
+        if (!successfulDeletion) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
-
-        ExchangeRate er = optionalExchangeRate.get();
-
-        exchangeRateRepository.delete(er);
 
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }

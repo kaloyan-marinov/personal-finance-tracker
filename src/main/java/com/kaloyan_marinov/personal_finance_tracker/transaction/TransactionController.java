@@ -1,11 +1,8 @@
 package com.kaloyan_marinov.personal_finance_tracker.transaction;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -26,8 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.kaloyan_marinov.personal_finance_tracker.common.ConstantsForPagination;
 import com.kaloyan_marinov.personal_finance_tracker.common.PaginatedResponse;
-import com.kaloyan_marinov.personal_finance_tracker.common.PaginationInfo;
-import com.kaloyan_marinov.personal_finance_tracker.user.UserRepository;
+import com.kaloyan_marinov.personal_finance_tracker.user.UserNotFoundException;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -37,15 +33,12 @@ import jakarta.validation.constraints.Min;
 @RequestMapping("/api/v1/transactions")
 public class TransactionController {
 
-    private TransactionRepository transactionRepository;
-    private UserRepository userRepository;
+    private final TransactionService transactionService;
 
     public TransactionController(
-        TransactionRepository transactionRepository,
-        UserRepository userRepository
+        TransactionService transactionService
     ) {
-        this.transactionRepository = transactionRepository;
-        this.userRepository = userRepository;
+        this.transactionService = transactionService;
     }
 
     @PostMapping("")
@@ -71,7 +64,13 @@ public class TransactionController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        if (!userRepository.existsById(userId)) {
+        TransactionResponse transactionResponse;
+        try {
+            transactionResponse = transactionService.create(
+                userId,
+                transactionRequest
+            );
+        } catch (UserNotFoundException exc) {
             return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
                 .body(
@@ -82,30 +81,6 @@ public class TransactionController {
             ;
         }
 
-        Transaction t = new Transaction();
-        t.setUser(
-            /*
-            (The user's existence is checked separately above, via `existsById`.)
-
-            The following returns a proxy that holds only the ID, without running a SELECT;
-            that's all Hibernate needs to write `user_id`.
-            */
-            userRepository.getReferenceById(userId)
-        );
-
-        t.setYear(transactionRequest.year());
-        t.setAmount(transactionRequest.amount());
-        t.setCurrency(transactionRequest.currency());
-        t.setDescription(transactionRequest.description());
-        Transaction createdTransaction = transactionRepository.save(t);
-
-        TransactionResponse transactionResponse = new TransactionResponse(
-            createdTransaction.getId(),
-            createdTransaction.getYear(),
-            createdTransaction.getAmount(),
-            createdTransaction.getCurrency(),
-            createdTransaction.getDescription()
-        );
         return ResponseEntity
             .status(HttpStatus.CREATED)
             .body(transactionResponse)
@@ -135,21 +110,17 @@ public class TransactionController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<Transaction> optionalTransaction = transactionRepository.findByIdAndUserId(id, userId);
+        Optional<TransactionResponse> optionalTransactionResponse = transactionService.retrieveOne(
+            userId,
+            id
+        );
 
-        Transaction transaction = optionalTransaction.orElse(null);
+        TransactionResponse transactionResponse = optionalTransactionResponse.orElse(null);
 
-        if (transaction == null) {
+        if (transactionResponse == null) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
-        TransactionResponse transactionResponse = new TransactionResponse(
-            transaction.getId(),
-            transaction.getYear(),
-            transaction.getAmount(),
-            transaction.getCurrency(),
-            transaction.getDescription()
-        );
         return ResponseEntity
             .status(HttpStatus.OK)
             .body(transactionResponse)
@@ -191,29 +162,10 @@ public class TransactionController {
             pageSize,
             Sort.by(nameOfEntityProperty)
         );
-        Page<Transaction> pageOfTransactions = transactionRepository.findAllByUserId(
+
+        PaginatedResponse<TransactionResponse> paginatedResponse = transactionService.retrieveAll(
             userId,
             pageable
-        );
-
-        List<TransactionResponse> transactionResponses = new ArrayList<>();
-        for (Transaction t : pageOfTransactions.getContent()) {
-            TransactionResponse trR = new TransactionResponse(
-                t.getId(),
-                t.getYear(),
-                t.getAmount(),
-                t.getCurrency(),
-                t.getDescription()
-            );
-            transactionResponses.add(trR);
-        }
-        PaginatedResponse<TransactionResponse> paginatedResponse = new PaginatedResponse<>(
-            transactionResponses,
-            new PaginationInfo(
-                pageOfTransactions.getTotalElements(),
-                pageNumber,
-                pageSize
-            )
         );
 
         return ResponseEntity
@@ -246,31 +198,22 @@ public class TransactionController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<Transaction> optionalTransaction = transactionRepository.findByIdAndUserId(id, userId);
+        Optional<TransactionResponse> optionalTransactionResponse = transactionService.update(
+            userId,
+            id,
+            transactionRequest
+        );
 
-        if (optionalTransaction.isPresent()) {
-            Transaction t = optionalTransaction.get();
-            
-            t.setYear(transactionRequest.year());
-            t.setAmount(transactionRequest.amount());
-            t.setCurrency(transactionRequest.currency());
-            t.setDescription(transactionRequest.description());
-            Transaction updatedTransaction = transactionRepository.save(t);
+        TransactionResponse transactionResponse = optionalTransactionResponse.orElse(null);
 
-            TransactionResponse transactionResponse = new TransactionResponse(
-                updatedTransaction.getId(),
-                updatedTransaction.getYear(),
-                updatedTransaction.getAmount(),
-                updatedTransaction.getCurrency(),
-                updatedTransaction.getDescription()
-            );
-            return ResponseEntity
-                .status(HttpStatus.OK)
-                .body(transactionResponse)
-            ;
+        if (transactionResponse == null) {
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
 
-        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        return ResponseEntity
+            .status(HttpStatus.OK)
+            .body(transactionResponse)
+        ;
     }
 
     @DeleteMapping("/{id}")
@@ -296,15 +239,14 @@ public class TransactionController {
         Jwt jwt = jwtAuthToken.getToken();
         Long userId = jwt.getClaim("userId");
 
-        Optional<Transaction> optionalTransaction = transactionRepository.findByIdAndUserId(id, userId);
+        boolean successfulDeletion = transactionService.delete(
+            userId,
+            id
+        );
 
-        if (optionalTransaction.isEmpty()) {
+        if (!successfulDeletion) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
-
-        Transaction t = optionalTransaction.get();
-
-        transactionRepository.delete(t);
 
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
