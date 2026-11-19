@@ -1,0 +1,30 @@
+{
+    // Requires the «Debugger for Java» extension (vscjava.vscode-java-debug).
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "backend app",
+            "request": "launch",
+            "mainClass": "com.kaloyan_marinov.personal_finance_tracker.PersonalFinanceTrackerApplication",
+            "projectName": "personal-finance-tracker",
+            "envFile": "${workspaceFolder}/.env",
+            // The following key-value pair isn't mandatory.
+            // But including it arranges for logging to be more verbose,
+            // which in turn makes debugging easier.
+            "args": [
+                // can help confirm which filter is rejecting an incoming HTTP request
+                "--logging.level.org.springframework.security=DEBUG",
+                "--logging.level.org.springframework.web=TRACE",
+                "--logging.level.org.springframework.test=DEBUG",
+                // the SQL statement itself (multi-line, readable)
+                "--logging.level.org.hibernate.SQL=DEBUG",
+                "--spring.jpa.properties.hibernate.format_sql=true",
+                // the values bound to the ? placeholders (:userId, :year)
+                "--logging.level.org.hibernate.orm.jdbc.bind=TRACE",
+                // optional: puts the source JPQL in a comment above the SQL
+                "--spring.jpa.properties.hibernate.use_sql_comments=true"
+            ]
+        }
+    ]
+}

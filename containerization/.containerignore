@@ -1,0 +1,6 @@
+# This is an «allowlist» for the «build context».
+*
+!mvnw
+!.mvn
+!pom.xml
+!src

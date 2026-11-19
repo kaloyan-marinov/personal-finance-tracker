@@ -87,7 +87,7 @@ sleep $FIVE_SECONDS
 # Run the current script against an empty database,
 # because the script below creates the transactions anew on every run.
 # )
-"$(dirname "$0")/4_issue_requests_for_computing_totals.sh"
+"$(dirname "$0")/4-issue-requests-for-computing-totals.sh"
 
 
 

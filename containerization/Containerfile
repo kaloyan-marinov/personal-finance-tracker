@@ -1,0 +1,55 @@
+FROM eclipse-temurin:25.0.5_8-jdk-ubi10-minimal AS stage-build
+
+WORKDIR /workspace/app
+
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+
+# Download dependencies.
+# =
+# Download everything the build will need:
+# - all project dependencies, including transitive ones,
+#   across scopes (compile, runtime, test, provided)
+# - the plugins the build uses and their dependencies
+# - parent POMs and imported BOMs
+# (This layer is cached until `pom.xml` changes.)
+RUN ./mvnw dependency:go-offline
+
+COPY src src
+# Build the «fat JAR» and its main class.
+RUN ./mvnw package -DskipTests
+# Unpack the «fat JAR».
+RUN mkdir -p target/dependency && (cd target/dependency; jar -xf ../*.jar)
+
+
+
+FROM eclipse-temurin:25.0.5_8-jre-ubi10-minimal
+
+WORKDIR /application
+
+RUN groupadd --system pft_group \
+ && useradd --system --gid pft_group pft_user
+USER pft_user:pft_group
+
+ARG DEPENDENCY=/workspace/app/target/dependency
+
+COPY \
+    --from=stage-build \
+    ${DEPENDENCY}/BOOT-INF/lib \
+    /application/lib
+COPY \
+    --from=stage-build \
+    ${DEPENDENCY}/META-INF \
+    /application/META-INF
+COPY \
+    --from=stage-build \
+    ${DEPENDENCY}/BOOT-INF/classes \
+    /application
+
+EXPOSE 8080
+ENTRYPOINT [ \
+    "java", \
+    "-cp", ".:lib/*", \
+    "com.kaloyan_marinov.personal_finance_tracker.PersonalFinanceTrackerApplication" \
+]
