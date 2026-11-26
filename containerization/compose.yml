@@ -1,0 +1,127 @@
+# Specify a Compose «project name».
+# (If one is not specified explicitly,
+# Compose uses the name of the folder that holds `compose.yml`.)
+# Compose puts it in front of the name of every containerization component
+# declared within `compose.yml`.
+name: pft-via-compose-provider
+
+
+
+# Compose creates `default`
+# only when at least one service has no `networks:` key.
+# Provided every service lists its networks, `default` is not created.
+# (If you miss a service, it quietly gets its own `default` network again.)
+networks:
+  ntwrk:
+
+
+
+volumes:
+  mysql-volume:
+
+
+
+# Each of these would join the `default` network automatically
+# if it lacked a `networks:` key.
+services:
+  mysql-service:
+    networks:
+      ntwrk:
+        aliases:
+          - ntwrk-alias-for-mysql-service
+    # container_name: ${COMPOSE_PROJECT_NAME}_mysql-container
+    volumes:
+      - mysql-volume:/var/lib/mysql
+    environment:
+      - MYSQL_RANDOM_ROOT_PASSWORD
+      - MYSQL_USER
+      - MYSQL_PASSWORD
+      - MYSQL_DATABASE
+    image: mysql:8.4.10
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_bin
+      - --mysql-native-password=ON
+
+    restart: always
+
+    # ( source: https://docs.docker.com/reference/dockerfile/#healthcheck )
+    # `HEALTHCHECK` is a directive that can be used in a `Containerfile`
+    # to tell the «container engine» how to ... check whether [a container is] still working.
+    # This can detect cases such as
+    # a ... server [being] stuck in an infinite loop
+    # and[/or being] unable to handle new connections,
+    # even though the server process is [actually] running.
+    #
+    # When a container has a «healthcheck» specified,
+    # it has a «health status» in addition to its (normal) «status».
+    healthcheck:
+      # For the sake of readability,
+      # the next line uses what's called a «folded block scalar».
+      #
+      # Even more importantly,
+      # the doubled `$` prevents the Compose Provider
+      # from filling in these variables on the host when it reads the file,
+      # and instead causes the command to read them from the container's own environment.
+      test: >-
+        mysqladmin ping
+        --host 127.0.0.1
+        --user "$$MYSQL_USER"
+        --password="$$MYSQL_PASSWORD"
+        --silent
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend-app-service:
+    depends_on:
+      mysql-service:
+        condition: service_healthy
+
+    networks:
+      - ntwrk
+    # container_name: ${COMPOSE_PROJECT_NAME}_backend-app-container
+    environment:
+      - SPRING_APPLICATION_NAME
+      - SPRING_JPA_HIBERNATE_DDL_AUTO
+      - SPRING_DATASOURCE_URL=jdbc:mysql://ntwrk-alias-for-mysql-service:3306/${MYSQL_DATABASE}
+      - SPRING_DATASOURCE_USERNAME
+      - SPRING_DATASOURCE_PASSWORD
+      - SPRING_LIQUIBASE_CHANGE_LOG
+      - PFT_SECURITY_SECRET_KEY
+    ports:
+      - "8080:8080"
+    image: pft-backend-app-image:${COMPOSE_APPROACH_TAG:?must be set}
+
+    # command:
+    #   - --logging.level.org.springframework.security=DEBUG
+    #   - --logging.level.org.springframework.web=TRACE
+    #   # the SQL statement itself (multi-line, readable)
+    #   - --logging.level.org.hibernate.SQL=DEBUG
+    #   - --spring.jpa.properties.hibernate.format_sql=true
+    #   # the values bound to the ? placeholders (:userId, :year)
+    #   - --logging.level.org.hibernate.orm.jdbc.bind=TRACE
+    #   # optional: puts the source JPQL in a comment above the SQL
+    #   - --spring.jpa.properties.hibernate.use_sql_comments=true
+
+    build:
+      # The Compose spec defines no `containerfile:` key.
+      # Stating `dockerfile:` explicitly makes `compose.yml` portable across Compose Providers.
+      dockerfile: containerization/Containerfile
+      target: stage-prod
+      # The Compose Provider resolves paths against the folder, which `compose.yml` is in.
+      context: ..
+      # As per the Compose spec, the encompassing section does not support an `ignorefile:` key.
+      # «Builders» (e.g. BuildKit, which is used by Docker, and Buildah, which is used by Podman)
+      # look for an «ignorefile» named after the «build file» (= the `dockerfile:` value),
+      # sitting next to it.
+      #
+      # Support for the `<build-file>.dockerignore` / `<build-file>.containerignore` name in Podman
+      # depends on your Buildah version.
+      #
+      # (
+      # As an alternative:
+      #
+      # Every «builder» honors `.containerignore` or `.dockerignore` in the root of the «build context»,
+      # so moving or symlinking it there always works.
+      # )

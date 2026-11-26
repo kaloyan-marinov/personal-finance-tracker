@@ -1,18 +1,5 @@
 #!/usr/bin/env bash
 
-# A FEW WORDS OF CAUTION
-#
-# Some commands in this script are stored as a string in `cmd`,
-# printed, and then executed via `eval "$cmd"`.
-# None of them needs `eval` (none has a quoted argument containing spaces);
-# it is used only to mirror the echo-then-run pattern of the other scripts in `scripts/`.
-# That is safe here,
-# because every `cmd` is built from literals within this script.
-#
-# `eval` is only dangerous
-# when the string it runs contains data you don't control (script arguments, env vars, HTTP responses);
-# here, every cmd="..." is a fixed string written into the script.
-
 podman container rm \
     --force \
     pft-backend-app-container
@@ -50,17 +37,8 @@ ONE_SECOND=1
 echo "sleeping for ${ONE_SECOND} second(s)"
 sleep ${ONE_SECOND}
 
-cmd="
-podman container ls -a"
-echo "${cmd}"
-eval "${cmd}"
+podman container ls -a
 
-cmd="
-podman volume ls"
-echo "${cmd}"
-eval "${cmd}"
+podman volume ls
 
-cmd="
-podman network ls"
-echo "${cmd}"
-eval "${cmd}"
+podman network ls

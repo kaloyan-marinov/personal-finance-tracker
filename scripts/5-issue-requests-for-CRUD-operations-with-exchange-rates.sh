@@ -1,16 +1,5 @@
 #!/usr/bin/env bash
 
-# A FEW WORDS OF CAUTION
-#
-# Each request below is stored as a string in `cmd` and executed via `eval "$cmd"`,
-# so that quoted arguments containing spaces (e.g. 'description=train ticket') stay intact.
-# That is safe here,
-# because every `cmd` is built from literals within this script.
-#
-# `eval` is only dangerous
-# when the string it runs contains data you don't control (script arguments, env vars, HTTP responses);
-# here, every cmd="..." is a fixed string written into the script.
-
 ONE_SECOND=1
 FIVE_SECONDS=5
 
@@ -23,16 +12,13 @@ USER_1_PASSWORD=123
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="
-http \\
-    POST \\
-    localhost:8080/api/v1/users \\
-    username=${USER_1_USERNAME} \\
-    email=${USER_1_EMAIL} \\
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/users \
+    username=${USER_1_USERNAME} \
+    email=${USER_1_EMAIL} \
     password=${USER_1_PASSWORD}
-"
-echo "$cmd"
-eval "$cmd"
 
 
 
@@ -51,58 +37,6 @@ TKN=$(
             '.accessToken'
 )
 
-create_exchange_rate() {
-    http POST \
-        localhost:8080/api/v1/exchange-rates \
-        Authorization:"Bearer ${TKN}" \
-        "$@"
-}
-
-retrieve_one_exchange_rate() {
-    # Guard against a missing key.
-    local year="${1:?usage: retrieve_one_exchange_rate <year> <sourceCurrency> <targetCurrency>}"
-    local source_currency="${2:?usage: retrieve_one_exchange_rate <year> <sourceCurrency> <targetCurrency>}"
-    local target_currency="${3:?usage: retrieve_one_exchange_rate <year> <sourceCurrency> <targetCurrency>}"
-
-    http \
-        "localhost:8080/api/v1/exchange-rates/$year/$source_currency/$target_currency" \
-        Authorization:"Bearer ${TKN}"
-}
-
-retrieve_exchange_rates() {
-    http \
-        localhost:8080/api/v1/exchange-rates \
-        Authorization:"Bearer ${TKN}"
-}
-
-update_exchange_rate() {
-    # Guard against a missing key.
-    # (
-    # `shift 3` drops the first three arguments;
-    # `$@` passes any remaining arguments through;
-    # )
-    local year="${1:?usage: update_exchange_rate <year> <sourceCurrency> <targetCurrency> [http args...]}"
-    local source_currency="${2:?usage: update_exchange_rate <year> <sourceCurrency> <targetCurrency> [http args...]}"
-    local target_currency="${3:?usage: update_exchange_rate <year> <sourceCurrency> <targetCurrency> [http args...]}"
-    shift 3
-
-    http PUT \
-        "localhost:8080/api/v1/exchange-rates/$year/$source_currency/$target_currency" \
-        Authorization:"Bearer ${TKN}" \
-        "$@"
-}
-
-delete_exchange_rate() {
-    # Guard against a missing key.
-    local year="${1:?usage: delete_exchange_rate <year> <sourceCurrency> <targetCurrency>}"
-    local source_currency="${2:?usage: delete_exchange_rate <year> <sourceCurrency> <targetCurrency>}"
-    local target_currency="${3:?usage: delete_exchange_rate <year> <sourceCurrency> <targetCurrency>}"
-
-    http DELETE \
-        "localhost:8080/api/v1/exchange-rates/$year/$source_currency/$target_currency" \
-        Authorization:"Bearer ${TKN}"
-}
-
 
 
 echo "sleeping for $FIVE_SECONDS second(s)"
@@ -117,9 +51,10 @@ sleep $FIVE_SECONDS
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="retrieve_exchange_rates"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}"
 
 
 
@@ -128,45 +63,74 @@ eval "$cmd"
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2000 sourceCurrency=EUR targetCurrency=USD"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2000 \
+    sourceCurrency=EUR \
+    targetCurrency=USD
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2000 sourceCurrency=EUR targetCurrency=USD sourceToTargetFactor:=-1.08"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2000 \
+    sourceCurrency=EUR \
+    targetCurrency=USD \
+    sourceToTargetFactor:=-1.08
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2000 sourceCurrency=EUR targetCurrency=USD sourceToTargetFactor:=1.123456789"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2000 \
+    sourceCurrency=EUR \
+    targetCurrency=USD \
+    sourceToTargetFactor:=1.123456789
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2000 sourceCurrency=eur targetCurrency=USD sourceToTargetFactor:=1.08"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2000 \
+    sourceCurrency=eur \
+    targetCurrency=USD \
+    sourceToTargetFactor:=1.08
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2000 sourceCurrency=EUR targetCurrency=EUR sourceToTargetFactor:=1"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2000 \
+    sourceCurrency=EUR \
+    targetCurrency=EUR \
+    sourceToTargetFactor:=1
 
 
 
@@ -174,27 +138,45 @@ eval "$cmd"
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2010 sourceCurrency=EUR targetCurrency=USD sourceToTargetFactor:=1.10"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2010 \
+    sourceCurrency=EUR \
+    targetCurrency=USD \
+    sourceToTargetFactor:=1.10
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2020 sourceCurrency=EUR targetCurrency=USD sourceToTargetFactor:=1.20"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2020 \
+    sourceCurrency=EUR \
+    targetCurrency=USD \
+    sourceToTargetFactor:=1.20
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2030 sourceCurrency=EUR targetCurrency=USD sourceToTargetFactor:=1.30"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2030 \
+    sourceCurrency=EUR \
+    targetCurrency=USD \
+    sourceToTargetFactor:=1.30
 
 
 
@@ -203,9 +185,15 @@ eval "$cmd"
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2030 sourceCurrency=EUR targetCurrency=USD sourceToTargetFactor:=1.33"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2030 \
+    sourceCurrency=EUR \
+    targetCurrency=USD \
+    sourceToTargetFactor:=1.33
 
 
 
@@ -214,54 +202,61 @@ eval "$cmd"
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="create_exchange_rate year:=2030 sourceCurrency=USD targetCurrency=EUR sourceToTargetFactor:=0.76923077"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    POST \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}" \
+    year:=2030 \
+    sourceCurrency=USD \
+    targetCurrency=EUR \
+    sourceToTargetFactor:=0.76923077
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="retrieve_exchange_rates"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}"
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="
-http \\
-    'localhost:8080/api/v1/exchange-rates?pageSize=3&pageNumber=1' \\
-    Authorization:\"Bearer ${TKN}\"
-"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    'localhost:8080/api/v1/exchange-rates?pageSize=3&pageNumber=1' \
+    Authorization:"Bearer ${TKN}"
 
 
 
 # Retrieve a single exchange rate.
-nonexistent_key="2017 EUR USD"
+nonexistent_key="2017/EUR/USD"
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="retrieve_one_exchange_rate $nonexistent_key"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    --print=hb \
+    localhost:8080/api/v1/exchange-rates/$nonexistent_key \
+    Authorization:"Bearer ${TKN}"
 
 
 
-existent_key="2030 EUR USD"
+existent_key="2030/EUR/USD"
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="retrieve_one_exchange_rate $existent_key"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    localhost:8080/api/v1/exchange-rates/$existent_key \
+    Authorization:"Bearer ${TKN}"
 
 
 
@@ -269,36 +264,47 @@ eval "$cmd"
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="update_exchange_rate $nonexistent_key sourceToTargetFactor:=1.17"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    --print=hb \
+    PUT \
+    localhost:8080/api/v1/exchange-rates/$nonexistent_key \
+    Authorization:"Bearer ${TKN}" \
+    sourceToTargetFactor:=1.17
 
 
 # The following request should leave the (targeted) exchange rate unchanged.
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="update_exchange_rate $existent_key sourceToTargetFactor:=null"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    PUT \
+    localhost:8080/api/v1/exchange-rates/$existent_key \
+    Authorization:"Bearer ${TKN}" \
+    sourceToTargetFactor:=null
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="update_exchange_rate $existent_key sourceToTargetFactor:=1.36"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    PUT \
+    localhost:8080/api/v1/exchange-rates/$existent_key \
+    Authorization:"Bearer ${TKN}" \
+    sourceToTargetFactor:=1.36
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="retrieve_exchange_rates"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}"
 
 
 
@@ -306,24 +312,30 @@ eval "$cmd"
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="delete_exchange_rate $nonexistent_key"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    --print=hb \
+    DELETE \
+    localhost:8080/api/v1/exchange-rates/$nonexistent_key \
+    Authorization:"Bearer ${TKN}"
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="delete_exchange_rate $existent_key"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    DELETE \
+    localhost:8080/api/v1/exchange-rates/$existent_key \
+    Authorization:"Bearer ${TKN}"
 
 
 
 echo "sleeping for $ONE_SECOND second(s)"
 sleep $ONE_SECOND
 
-cmd="retrieve_exchange_rates"
-echo "$cmd"
-eval "$cmd"
+http \
+    --pretty=format \
+    localhost:8080/api/v1/exchange-rates \
+    Authorization:"Bearer ${TKN}"

@@ -24,7 +24,7 @@ RUN mkdir -p target/dependency && (cd target/dependency; jar -xf ../*.jar)
 
 
 
-FROM eclipse-temurin:25.0.5_8-jre-ubi10-minimal
+FROM eclipse-temurin:25.0.5_8-jre-ubi10-minimal AS stage-prod
 
 WORKDIR /application
 
