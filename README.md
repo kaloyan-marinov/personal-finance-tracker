@@ -30,7 +30,7 @@ To run a single test case (with more logging output):
 $ ./mvnw \
     -q \
     test \
-    -Dtest=TransactionControllerSingleUserCreateTests#create_1 \
+    -Dtest='EndpointIndexSynchronizationTests#indexMatchesRegisteredMappings' \
     -Dlogging.level.org.springframework.security=DEBUG \
     -Dlogging.level.org.springframework.web=TRACE \
     -Dlogging.level.org.springframework.test=DEBUG \
@@ -112,6 +112,30 @@ lsof -i :8080
 ```
 
 (no output means that the port is free)
+
+
+
+# Explore a publicly available index of the application's endpoints
+
+Whichever approach is running,
+an «endpoint index» is served (without requiring any credentials) at
+[`GET /`](http://localhost:8080/).
+It is a JSON array with one entry per endpoint,
+giving its `method`, `path`, `queryParameters`, `description`,
+and which `authentication` it requires:
+
+```shell
+$ http localhost:8080/
+```
+
+To call the protected endpoints:
+
+1. create a user via `POST /api/v1/users` (no credentials needed)
+2. issue `POST /api/v1/tokens` with Basic Auth (the user's email and password)
+   to obtain an access token
+3. send that token as `Authorization: Bearer <token>` to every other endpoint
+
+(`scripts/0-issue-request-for-index-of-endpoints.sh` to `scripts/6-...` show this flow in practice.)
 
 
 
@@ -347,6 +371,14 @@ Use another terminal window:
 #
 # When you run any of the following scripts,
 # be sure to wait for it to finish _before_ running another script.
+
+# Create an empty database from scratch.
+
+$ chmod u+x scripts/0-issue-request-for-index-of-endpoints.sh
+$ bash -v scripts/0-issue-request-for-index-of-endpoints.sh \
+    &> scripts/0-issue-request-for-index-of-endpoints.sh.log \
+    & \
+    echo $! > scripts/0-issue-request-for-index-of-endpoints.sh.pid
 
 # Create an empty database from scratch.
 

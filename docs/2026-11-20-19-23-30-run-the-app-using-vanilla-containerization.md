@@ -1,7 +1,7 @@
 # Prepare by creating re-usable constants and containerization components
 
 ```shell
-export VANILLA_APPROACH_TAG=vanilla-approach-2026-11-23-22-13
+export VANILLA_APPROACH_TAG=vanilla-approach-2026-11-29-14-57
 ```
 
 ```shell
@@ -148,16 +148,16 @@ printf 'FROM docker.io/library/busybox:1.36\nCOPY . /ctx\nRUN du -sh /ctx && ls 
         .
 STEP 1/3: FROM docker.io/library/busybox:1.36
 STEP 2/3: COPY . /ctx
---> 1448cce3d910
+--> 289a4ee14c07
 STEP 3/3: RUN du -sh /ctx && ls -A /ctx
-632.0K  /ctx
+672.0K  /ctx
 .mvn
 mvnw
 pom.xml
 src
 COMMIT
---> 0a6bdf557f85
-0a6bdf557f8502add8bd60b6d32b1db9b72b0327b514fa6fbc345d21c5bd0929
+--> 03c98012bdcc
+03c98012bdcc21caeb69bc0d57302ff0564877a3516ca5c7eb7e62fbd7511f89
 ```
 
 

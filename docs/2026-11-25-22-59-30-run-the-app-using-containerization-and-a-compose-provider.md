@@ -1,7 +1,7 @@
 # Prepare by creating re-usable constants
 
 ```shell
-export COMPOSE_APPROACH_TAG=compose-approach-2026-11-26-21-09
+export COMPOSE_APPROACH_TAG=compose-approach-2026-11-29-14-58
 ```
 
 Ensure that the Compose file is valid:
@@ -171,8 +171,8 @@ the following containerization components should exist:
 ```shell
 $ podman container ls -a
 CONTAINER ID  IMAGE                                                              COMMAND               CREATED         STATUS                   PORTS                   NAMES
-943326b08d24  docker.io/library/mysql:8.4.10                                     --character-set-s...  17 seconds ago  Up 18 seconds (healthy)  3306/tcp, 33060/tcp     pft-via-compose-provider_mysql-service_1
-dc561b530193  localhost/pft-backend-app-image:compose-approach-2026-11-26-19-17                        17 seconds ago  Up 1 second              0.0.0.0:8080->8080/tcp  pft-via-compose-provider_backend-app-service_1
+a24d7c79e9eb  docker.io/library/mysql:8.4.10                                     --character-set-s...  27 seconds ago  Up 27 seconds (healthy)  3306/tcp, 33060/tcp     pft-via-compose-provider_mysql-service_1
+ac484ee442bf  localhost/pft-backend-app-image:compose-approach-2026-11-29-14-58                        26 seconds ago  Up 11 seconds            0.0.0.0:8080->8080/tcp  pft-via-compose-provider_backend-app-service_1
 
 $ podman volume ls
 DRIVER      VOLUME NAME
@@ -180,12 +180,12 @@ local       pft-via-compose-provider_mysql-volume
 
 $ podman network ls
 NETWORK ID    NAME                            DRIVER
-3972e6841623  pft-via-compose-provider_ntwrk  bridge
+5c4cb46229a4  pft-via-compose-provider_ntwrk  bridge
 2f259bab93aa  podman                          bridge
 
 $ podman pod ls
-POD ID        NAME                          STATUS      CREATED         INFRA ID    # OF CONTAINERS
-435193a49743  pod_pft-via-compose-provider  Running     42 seconds ago              2
+POD ID        NAME                          STATUS      CREATED        INFRA ID    # OF CONTAINERS
+9be2bbb751ff  pod_pft-via-compose-provider  Running     2 minutes ago              2
 ```
 
 

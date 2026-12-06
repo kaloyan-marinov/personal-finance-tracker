@@ -54,7 +54,7 @@ class TokenControllerSingleUserTests {
     private JwtDecoder jwtDecoder;
 
     @Test
-    void create_1() {
+    void create_01() {
         // Act.
         RestTestClient.ResponseSpec responseSpec = restTestClient
             .post().uri("/api/v1/tokens")
@@ -75,7 +75,7 @@ class TokenControllerSingleUserTests {
     So this test inspects the server-side request instead.
     */
     @Test
-    void create_2() throws Exception {
+    void create_02() throws Exception {
         // Act.
         MvcResult mvcResult = mockMvc
             .perform(
@@ -95,7 +95,7 @@ class TokenControllerSingleUserTests {
     }
 
     @Test
-    void create_3() {
+    void create_03() {
         // Arrange.
         UserRequestCreate userRequestCreate = new UserRequestCreate(
             "test-" + "jd",
@@ -129,7 +129,7 @@ class TokenControllerSingleUserTests {
     }
 
     @Test
-    void create_4() {
+    void create_04() {
         // Arrange.
         UserRequestCreate userRequestCreate = new UserRequestCreate(
             "test-" + "jd",
@@ -162,7 +162,7 @@ class TokenControllerSingleUserTests {
     }
 
     @Test
-    void create_5() {
+    void create_05() {
         // Arrange.
         UserRequestCreate userRequestCreate = new UserRequestCreate(
             "test-" + "jd",
@@ -201,7 +201,7 @@ class TokenControllerSingleUserTests {
     }
 
     @Test
-    void create_6() {
+    void create_06() {
         // Arrange.
         UserRequestCreate userRequestCreate = new UserRequestCreate(
             "test-" + "jd",
@@ -271,7 +271,7 @@ class TokenControllerSingleUserTests {
     so it must not contain the password of the application user.
     */
     @Test
-    void create_7() {
+    void create_07() {
         // Arrange.
         UserRequestCreate userRequestCreate = new UserRequestCreate(
             "test-" + "jd",
@@ -327,6 +327,124 @@ class TokenControllerSingleUserTests {
                 userRequestCreate.password()
             )
         );
+    }
+
+    /*
+    `GET /api/v1/tokens` with no credentials
+    should result in a 401 HTTP response with `WWW-Authenticate` starting with `Bearer`.
+    */
+    @Test
+    void create_08_with_wrong_http_verb() {
+        // Arrange.
+
+        // Act.
+        RestTestClient.ResponseSpec responseSpec = restTestClient
+            .get().uri("/api/v1/tokens")
+            .exchange()
+        ;
+
+        // Assert.
+        responseSpec
+            .expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED)
+            // Make an assertion about the scheme, but not about the parameters that follow it.
+            // (This assertion is focused on which `SecurityFilterChain` handles the request.)
+            .expectHeader().valueMatches(
+                "WWW-Authenticate",
+                "Bearer( .*)?"
+            )
+            // Make an assertion about both the scheme, and the parameters that follow it.
+            .expectHeader().valueEquals(
+                "WWW-Authenticate",
+                "Bearer resource_metadata=\"http://localhost/.well-known/oauth-protected-resource\""
+            )
+        ;
+    }
+
+    /*
+    `GET /api/v1/tokens` with valid Basic credentials
+    should result in a 401 HTTP response with `WWW-Authenticate` starting with `Bearer`.
+    */
+    @Test
+    void create_09_with_wrong_http_verb() {
+        // Arrange.
+        UserRequestCreate userRequestCreate = new UserRequestCreate(
+            "test-" + "jd",
+            "test-" + "john.doe@protonmail.com",
+            "test-" + "123"
+        );
+        UserResponseCreate userResponseCreate = Utilities.createUser(
+            restTestClient,
+            userRequestCreate
+        );
+
+        // Act.
+        RestTestClient.ResponseSpec responseSpec = restTestClient
+            .get().uri("/api/v1/tokens")
+            .headers(
+                h -> h.setBasicAuth(
+                    userRequestCreate.email(),
+                    userRequestCreate.password()
+                )
+            )
+            .exchange()
+        ;
+
+        // Assert.
+        responseSpec
+            .expectStatus().isEqualTo(HttpStatus.UNAUTHORIZED)
+            // Make an assertion about the scheme, but not about the parameters that follow it.
+            // (This assertion is focused on which `SecurityFilterChain` handles the request.)
+            .expectHeader().valueMatches(
+                "WWW-Authenticate",
+                "Bearer( .*)?"
+            )
+            // Make an assertion about both the scheme, and the parameters that follow it.
+            .expectHeader().valueEquals(
+                "WWW-Authenticate",
+                "Bearer resource_metadata=\"http://localhost/.well-known/oauth-protected-resource\""
+            )
+        ;
+    }
+
+    /*
+    `GET /api/v1/tokens` with a valid Bearer token
+    should result in a 405 HTTP response,
+    which shows that the request passes the `SecurityFilterChain` for Bearer Auth
+    and reaches «Spring MVC» (which supports only `POST` for this path).
+    */
+    @Test
+    void create_10_with_wrong_http_verb() {
+        // Arrange.
+        UserRequestCreate userRequestCreate = new UserRequestCreate(
+            "test-" + "jd",
+            "test-" + "john.doe@protonmail.com",
+            "test-" + "123"
+        );
+        UserResponseCreate userResponseCreate = Utilities.createUser(
+            restTestClient,
+            userRequestCreate
+        );
+
+        String accessToken = Utilities.obtainAccessToken(
+            restTestClient,
+            userRequestCreate.email(),
+            userRequestCreate.password()
+        );
+
+        // Act.
+        RestTestClient.ResponseSpec responseSpec = restTestClient
+            .get().uri("/api/v1/tokens")
+            .headers(
+                h -> h.setBearerAuth(accessToken)
+            )
+            .exchange()
+        ;
+
+        // Assert.
+        responseSpec
+            .expectStatus().isEqualTo(HttpStatus.METHOD_NOT_ALLOWED)
+            .expectHeader().valueEquals("Allow", "POST")
+        ;
     }
 
 }

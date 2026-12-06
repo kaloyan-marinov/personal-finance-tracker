@@ -44,7 +44,7 @@ public class SecurityConfig {
         http
             .securityMatchers(
                 (matchers) -> matchers
-                    .requestMatchers("/api/v1/tokens")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/tokens")
                     .requestMatchers(HttpMethod.DELETE, "/api/v1/users/{id}")
             )
             .authorizeHttpRequests((authorize) -> authorize
@@ -105,6 +105,7 @@ public class SecurityConfig {
                 only a running server can (e.g. `@SpringBootTest(webEnvironment = RANDOM_PORT)`).
                 */
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/users").permitAll()
                 .anyRequest().authenticated()
             )
